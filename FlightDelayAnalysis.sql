@@ -14,7 +14,6 @@ GROUP BY a.AIRLINE
 ORDER BY AvgArrivalDelay DESC;
 
 -- Query 2: Which months experienced the highest percentage of delayed flights?
--- Results are displayed in chronological order for the line chart.
 SELECT
     m.MONTH_NAME AS MonthName,
     m.SEASON AS Season,
