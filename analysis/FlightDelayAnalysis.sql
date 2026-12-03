@@ -1,8 +1,9 @@
 -- Query 1: Which airlines experienced the highest average arrival delays in 2015?
+-- AvgArrivalDelay in minutes
 SELECT
     a.AIRLINE AS AirlineName,
     COUNT(*) AS TotalFlights,
-    ROUND(AVG(CAST(f.ARRIVAL_DELAY AS DECIMAL(10,2))), 2)
+    CAST(ROUND(AVG(CAST(f.ARRIVAL_DELAY AS DECIMAL(10,2))), 2) AS FLOAT)
         AS AvgArrivalDelay
 FROM dbo.flights AS f
 INNER JOIN dbo.airlines AS a
@@ -16,7 +17,6 @@ ORDER BY AvgArrivalDelay DESC;
 -- Query 2: Which months experienced the highest percentage of delayed flights?
 SELECT
     m.MONTH_NAME AS MonthName,
-    m.SEASON AS Season,
     COUNT(*) AS TotalFlights,
     SUM(CASE
         WHEN f.ARRIVAL_DELAY >= 15 THEN 1
@@ -38,15 +38,14 @@ WHERE f.CANCELLED = 0
 GROUP BY m.MONTH_ID, m.MONTH_NAME, m.SEASON
 ORDER BY m.MONTH_ID ASC;
 
--- Query 3: Which airports experienced the highest average departure delays
--- among airports with at least 10,000 eligible departures?
+-- Query 3: Which airports experienced the highest average departure delays among airports with at least 10,000 eligible departures?
 SELECT TOP 10
     a.IATA_CODE AS AirportCode,
     a.AIRPORT AS AirportName,
     a.CITY AS City,
     a.STATE AS State,
     COUNT(*) AS TotalDepartures,
-    ROUND(AVG(CAST(f.DEPARTURE_DELAY AS DECIMAL(10,2))), 2)
+    CAST(ROUND(AVG(CAST(f.ARRIVAL_DELAY AS DECIMAL(10,2))), 2) AS FLOAT)
         AS AvgDepartureDelay
 FROM dbo.flights AS f
 INNER JOIN dbo.airports AS a
@@ -99,7 +98,6 @@ ORDER BY TotalCancellations DESC;
 )
 SELECT
     d.DAY_NAME AS DayName,
-    d.DAY_TYPE AS DayType,
     s.TotalFlights,
     s.DelayedFlights,
     CAST(
@@ -111,13 +109,13 @@ INNER JOIN dbo.days_of_week AS d
     ON s.DAY_OF_WEEK = d.DAY_ID
 ORDER BY DelayPercentage DESC;
 
--- Query 6: How do airlines rank based on the percentage of flights
--- delayed by 15 minutes or more?
+-- Query 6: How do airlines rank based on the percentage of flights delayed by 15 minutes or more?
 ;WITH AirlineStats AS
 (
     SELECT
         a.AIRLINE AS AirlineName,
         COUNT(*) AS TotalFlights,
+        --Count number of delayed flights where the flight delay is over 15 minutes.
         SUM(CASE
             WHEN f.ARRIVAL_DELAY >= 15 THEN 1
             ELSE 0
@@ -126,7 +124,7 @@ ORDER BY DelayPercentage DESC;
             SUM(CASE
                 WHEN f.ARRIVAL_DELAY >= 15 THEN 1
                 ELSE 0
-            END) * 100.0 / COUNT(*)
+            END) / COUNT(*) * 100
             AS DECIMAL(10,2)
         ) AS DelayPercentage
     FROM dbo.flights AS f
@@ -146,8 +144,7 @@ SELECT
 FROM AirlineStats
 ORDER BY DelayRank;
 
--- Query 7: Which flight routes experienced the highest percentage of delayed
--- flights among routes with at least 1,000 eligible flights?
+-- Query 7: Which flight routes experienced the highest percentage of delayed flights among routes with at least 1,000 eligible flights?
 SELECT TOP 10
     o.IATA_CODE AS OriginCode,
     o.CITY AS OriginCity,
@@ -181,17 +178,16 @@ GROUP BY
 HAVING COUNT(*) >= 1000
 ORDER BY DelayPercentage DESC;
 
--- Query 8: Which contributing factors accounted for the greatest
--- number of flight delay minutes?
+-- Query 8: Which contributing factors accounted for the greatest number of flight delay minutes?
 SELECT
-    SUM(CAST(AIR_SYSTEM_DELAY AS BIGINT)) AS TotalAirSystemDelay,
-    SUM(CAST(SECURITY_DELAY AS BIGINT)) AS TotalSecurityDelay,
-    SUM(CAST(AIRLINE_DELAY AS BIGINT)) AS TotalAirlineDelay,
-    SUM(CAST(LATE_AIRCRAFT_DELAY AS BIGINT)) AS TotalLateAircraftDelay,
-    SUM(CAST(WEATHER_DELAY AS BIGINT)) AS TotalWeatherDelay
+--Used Format() fucntion to make BIGINTs easily readable
+    FORMAT(SUM(CAST(AIR_SYSTEM_DELAY AS BIGINT)),'N0') AS TotalAirSystemDelay,
+    FORMAT(SUM(CAST(SECURITY_DELAY AS BIGINT)),'N0') AS TotalSecurityDelay,
+    FORMAT(SUM(CAST(AIRLINE_DELAY AS BIGINT)),'N0') AS TotalAirlineDelay,
+    FORMAT(SUM(CAST(LATE_AIRCRAFT_DELAY AS BIGINT)),'N0') AS TotalLateAircraftDelay,
+    FORMAT(SUM(CAST(WEATHER_DELAY AS BIGINT)),'N0') AS TotalWeatherDelay
 FROM dbo.flights
-WHERE CANCELLED = 0
-    AND DIVERTED = 0
+WHERE CANCELLED = 0 AND DIVERTED = 0
     AND ARRIVAL_DELAY >= 15;
 
 -- Query 9: Which airlines experienced the highest percentage of cancelled flights?
@@ -208,15 +204,14 @@ SELECT
             ELSE 0
         END) * 100.0 / COUNT(*)
         AS DECIMAL(10,2)
-    ) AS CancellationRate
+    )  AS CancellationRate
 FROM dbo.flights AS f
 INNER JOIN dbo.airlines AS a
     ON f.AIRLINE = a.IATA_CODE
 GROUP BY a.AIRLINE
 ORDER BY CancellationRate DESC;
 
--- Query 10: How does flight distance relate to arrival delay frequency
--- and average delay?
+-- Query 10: How does flight distance relate to arrival delay frequency and average delay?
 ;WITH FlightDistanceGroups AS
 (
     SELECT
@@ -236,7 +231,7 @@ ORDER BY CancellationRate DESC;
 )
 SELECT
     DistanceCategory,
-    COUNT(*) AS TotalFlights,
+    FORMAT(COUNT(*),'N0') AS TotalFlights,
     SUM(CASE
         WHEN ARRIVAL_DELAY >= 15 THEN 1
         ELSE 0
@@ -248,14 +243,13 @@ SELECT
         END) * 100.0 / COUNT(*)
         AS DECIMAL(10,2)
     ) AS DelayPercentage,
-    ROUND(AVG(CAST(ARRIVAL_DELAY AS DECIMAL(10,2))), 2)
+    CAST(ROUND(AVG(CAST(ARRIVAL_DELAY AS DECIMAL(10,2))), 2) AS FLOAT)
         AS AvgArrivalDelay
 FROM FlightDistanceGroups
 GROUP BY DistanceCategory
 ORDER BY MIN(DISTANCE);
 
--- Query 11: How does flight delay frequency differ between weekdays
--- and weekends across seasons?
+-- Query 11: How does flight delay frequency differ between weekdays and weekends across seasons?
 SELECT
     m.SEASON AS Season,
     d.DAY_TYPE AS DayType,
@@ -286,8 +280,7 @@ GROUP BY
     d.DAY_TYPE
 ORDER BY DelayPercentage DESC;
 
--- Query 12: Which airlines were most successful at recovering from
--- significant departure delays?
+-- Query 12: Which airlines were most successful at recovering from significant departure delays?
 SELECT
     a.AIRLINE AS AirlineName,
     COUNT(*) AS DelayedDepartures,
@@ -295,18 +288,15 @@ SELECT
         WHEN f.ARRIVAL_DELAY < 15 THEN 1
         ELSE 0
     END) AS RecoveredFlights,
-    CAST(
-        SUM(CASE
+    CAST(SUM(CASE
             WHEN f.ARRIVAL_DELAY < 15 THEN 1
             ELSE 0
         END) * 100.0 / COUNT(*)
         AS DECIMAL(10,2)
     ) AS RecoveryPercentage,
-    ROUND(
-        AVG(CAST(
+    CAST(ROUND(AVG(CAST(
             f.DEPARTURE_DELAY - f.ARRIVAL_DELAY
-            AS DECIMAL(10,2)
-        )), 2
+            AS DECIMAL(10,2))), 2) AS FLOAT
     ) AS AvgMinutesRecovered
 FROM dbo.flights AS f
 INNER JOIN dbo.airlines AS a
@@ -319,6 +309,8 @@ GROUP BY a.AIRLINE
 ORDER BY RecoveryPercentage DESC;
 
 -- Stored Procedure: Retrieve performance statistics for a specified airline.
+DROP PROCEDURE IF EXISTS dbo.usp_AirlinePerformance
+
 GO
 CREATE PROCEDURE dbo.usp_AirlinePerformance
     @AirlineCode NVARCHAR(50)
@@ -372,6 +364,8 @@ EXEC dbo.usp_AirlinePerformance @AirlineCode = 'UA';
 EXEC dbo.usp_AirlinePerformance @AirlineCode = 'XX';
 
 -- View: Summarize airline arrival performance for eligible flights.
+DROP VIEW IF EXISTS dbo.vAirlinePerformance
+
 GO
 CREATE VIEW dbo.vAirlinePerformance
 AS
