@@ -1,6 +1,6 @@
 # Data Visualizations
 
-Four visualizations created using DBCode in Visual Studio Code to illustrate the findings of the 2015 Airline Flight Delays analysis.
+Four visualizations created using Excel to illustrate the findings of the 2015 Airline Flight Delays analysis.
 
 1. Average Arrival Delay by Airline
 2. Monthly Flight Delay Trends
