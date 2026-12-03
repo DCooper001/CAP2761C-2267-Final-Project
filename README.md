@@ -93,7 +93,13 @@ Weather was the most common reason for flight cancellations, accounting for 54.3
 
 Our analysis showed that flight performance varied depending on the airline, airport, time of year, and other factors.
 
-Late aircraft and airline-related issues contributed the most delay minutes, while weather was the main reason for cancellations.
+Spirit Air Lines has a drastic reliability issue and should be avoided.
+
+Domestic flights to and from New York are among the most delayed destinations
+
+Delays are to be expected during the winter, but most especially June.
+
+Flights should be planned around poor weather conditions, no matter the carrier.
 
 Since our data is from 2015, these results may not reflect current airline performance.
 
